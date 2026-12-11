@@ -694,6 +694,19 @@ def gene_score_register_subparser(subparser):
                         help='0 based index of pos1 column.')
     parser.add_argument('--pos2', type=int, default=6, required=False, 
                         help='0 based index of pos2 column.')
+    parser.add_argument('--oe_normalize', dest='oe_normalize', action='store_true',
+                        help='(impute mode) Divide each contact in the gene window by '
+                        'the distance-decay expectation at its diagonal offset '
+                        '(observed/expected), removing the distance-decay bias. Off by '
+                        'default.')
+    parser.add_argument('--per_gene_mean', dest='per_gene_mean', action='store_true',
+                        help='Divide each gene score by the number of contacts in its '
+                        'window (average instead of sum), removing the gene-length '
+                        'effect. Off by default.')
+    parser.add_argument('--min_gene_bins', type=int, default=None, required=False,
+                        help='Widen genes shorter than this many bins (symmetrically) '
+                        'to stabilize the score of very short genes. Default None '
+                        '(no widening).')
 
 
 def merge_cell_raw_register_subparser(subparser):
