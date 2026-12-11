@@ -490,6 +490,7 @@ def generate_scool_register_subparser(subparser):
 
 def prepare_imputation_register_subparser(subparser):
     parser = subparser.add_parser('prepare-impute',
+                                  aliases=['imputation'],
                                   formatter_class=argparse.ArgumentDefaultsHelpFormatter,
                                   help="")
 
@@ -558,9 +559,10 @@ def call_domain_register_subparser(subparser):
                         help='Matrix resolution')
     parser.add_argument('--window_size', type=int, required=False, default=10,
                         help='The size in base pairs of sliding window for calculating insulation score')
+    parser.add_argument('--save_count', dest='save_count', action='store_true', required=False,
+                        help='to save intra and inter separately')
     parser.add_argument('--cpu', type=int, required=False, default=10,
                         help='Number of CPUs to use')
-
 
 def call_compartment_register_subparser(subparser):
     parser = subparser.add_parser('compartment',
@@ -735,6 +737,9 @@ def merge_cool_register_subparser(subparser):
                             '1. file_path. No header')
     parser_req.add_argument('--output_cool', type=str, default=None, required=True, 
                             help='Full path to output merged cool file')
+    parser.add_argument('--include_trans', dest='include_trans', action='store_true',
+                        help='Include trans-chromosomal contacts')
+    parser.set_defaults(include_trans=False)
 
 
 def filter_contacts_register_subparser(subparser):
@@ -748,9 +753,9 @@ def filter_contacts_register_subparser(subparser):
     parser_req.add_argument('--chrom_size_path', type=str, default=None, required=True, 
                             help='Path to UCSC chrom size file'
                             'Contain all the chromosome information in two tab-separated columns: 1. chromosome name, 2. chromosome length. No header')
-    parser.add_argument('--output_dir', type=str, default=None, required=False, 
-                        help='Path to the output directory of the contact files'
-                        'after blacklist filtering')
+    parser_req.add_argument('--output_dir', type=str, default=None, required=True, 
+                            help='Path to the output directory of the contact files'
+                            'after blacklist filtering')
     parser.add_argument('--blacklist_1d_path', type=str, default=None, required=False,
                         help='Path to blacklist region BED file, such as ENCODE blacklist. '
                              'Either side of the contact overlapping with a blacklist region will be removed.')
@@ -873,7 +878,7 @@ def main():
         from .draft.comp_concatcell_chr import comp_concatcell_chr as func
     elif cur_command in ['generate-scool', 'scool']:
         from .cool import generate_scool as func
-    elif cur_command in ['prepare-impute']:
+    elif cur_command in ['prepare-impute', 'imputation']:
         from .impute import prepare_impute as func
     elif cur_command in ['domain']:
         from .domain import multiple_call_domain_and_insulation as func
