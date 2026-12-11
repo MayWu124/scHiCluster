@@ -107,6 +107,46 @@ hicluster comp-cpg-cell --indir ${impute_dir}/ --outdir ${impute_dir}/ --cell ${
 ```
 Note that impute_mode could be 'raw', so that the raw matrix before imputation is used.
 
+### Gene score
+`hicluster gene-score` summarizes the contacts inside each gene body into one score per gene per cell, giving a cell-by-gene matrix that can be used like an expression matrix (e.g. for clustering or integration with RNA/methylation data).
+
+Inputs:
+- `--cell_table_path`: two tab-separated columns, no header: `cell_id` and the path to that cell's file. With `--mode impute` (default) the file is the cell's imputed `.cool`; with `--mode raw` it is the cell's contact file (columns set by `--chr1 --pos1 --chr2 --pos2`, 0-based, as in `generatematrix-cell`).
+- `--gene_meta_path`: four tab-separated columns, no header: `chrom`, `start`, `end`, `gene_id` (bp). Genes on chromosomes not in the chrom size file are dropped.
+- `--chrom_size_path`, `--resolution` (bin size of the cool files, normally 10000).
+
+Basic usage (the original score: sum of imputed contacts inside the gene window):
+```bash
+hicluster gene-score --cell_table_path ${cell_table} --gene_meta_path ${gene_bed} --resolution 10000 --chrom_size_path ${chromosome_size_file} --output_hdf_path ${outdir}/gene_score.hdf --mode impute --cpu 20
+```
+
+Outputs:
+- `${output_hdf_path}`: pandas HDF (key `data`), rows = cells, columns = genes in the gene meta file order. Read with `pd.read_hdf(path, key='data')`.
+- `${output_hdf_path}.gene_info.tsv`: per-gene window size (`window_bins`, `window_pixels`), useful for filtering or weighting very short genes.
+
+Scoring options (all off by default, so the default output matches the original score):
+
+| Option | Mode | Effect |
+|---|---|---|
+| `--slop N` | both | Extend each gene by N bp on both sides. |
+| `--min_gene_bins N` | both | Widen genes shorter than N bins symmetrically to stabilize their scores. |
+| `--per_gene_mean` | both | Average instead of sum, removing the gene-length effect. |
+| `--mean_by nnz\|area` | impute | Denominator for `--per_gene_mean`. `nnz` (default) = non-zero pixels in the window, depth-dependent; `area` = all upper-triangle pixels in the window, depth-independent. |
+| `--oe_normalize` | impute | Divide each contact by the mean of its diagonal (observed/expected), removing the distance-decay bias. |
+| `--log_oe` | impute | Use log1p(observed/expected); implies the O/E transform. |
+| `--min_offset N` | impute | Smallest diagonal offset (bins) counted (default 1; 2 drops adjacent-bin contacts). |
+| `--max_offset N` | impute | Largest diagonal offset (bins) counted (default: whole window). |
+| `--flank_contrast` | impute | Score = gene-window mean / mean of equal-width flanking windows (difference with `--log_oe`). Cancels copy-number and compartment level; uses area means. |
+
+Example: a depth- and length-independent, distance-normalized score that ignores adjacent-bin contacts:
+```bash
+hicluster gene-score --cell_table_path ${cell_table} --gene_meta_path ${gene_bed} --resolution 10000 --chrom_size_path ${chromosome_size_file} --output_hdf_path ${outdir}/gene_score_logoe.hdf --mode impute --cpu 20 --log_oe --per_gene_mean --mean_by area --min_offset 2
+```
+Example: gene body contact enrichment relative to the flanking regions:
+```bash
+hicluster gene-score --cell_table_path ${cell_table} --gene_meta_path ${gene_bed} --resolution 10000 --chrom_size_path ${chromosome_size_file} --output_hdf_path ${outdir}/gene_score_flank.hdf --mode impute --cpu 20 --log_oe --flank_contrast
+```
+
 ## Citation
 Zhou, J., Ma, J., Chen, Y., Cheng, C., Bao, B., Peng, J., ... & Ecker, J. R. (2019). Robust single-cell Hi-C clustering by convolution-and random-walk–based imputation. Proceedings of the National Academy of Sciences, 116(28), 14011-14018.
 
