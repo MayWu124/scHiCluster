@@ -707,6 +707,24 @@ def gene_score_register_subparser(subparser):
                         help='Widen genes shorter than this many bins (symmetrically) '
                         'to stabilize the score of very short genes. Default None '
                         '(no widening).')
+    # local additions (maywu, 2026-11-30)
+    parser.add_argument('--mean_by', type=str, default='nnz', choices=['nnz', 'area'],
+                        help='(impute) Denominator for --per_gene_mean: nnz = number of '
+                        'non-zero pixels in the window (original behaviour; depth-dependent '
+                        'because imputation drops pixels < min_cutoff), area = number of '
+                        'upper-triangle pixels in the window (depth-independent).')
+    parser.add_argument('--log_oe', dest='log_oe', action='store_true',
+                        help='(impute) Aggregate log1p(observed/expected) instead of O/E; '
+                        'implies the O/E transform.')
+    parser.add_argument('--min_offset', type=int, default=1,
+                        help='(impute) Smallest diagonal offset (bins) counted in the window; '
+                        '2 drops adjacent-bin contacts.')
+    parser.add_argument('--max_offset', type=int, default=None,
+                        help='(impute) Largest diagonal offset (bins) counted; default whole window.')
+    parser.add_argument('--flank_contrast', dest='flank_contrast', action='store_true',
+                        help='(impute) Score = gene-window mean / mean of equal-width flanking '
+                        'windows (difference for --log_oe). Cancels copy-number and '
+                        'compartment level. Uses area means.')
 
 
 def merge_cell_raw_register_subparser(subparser):
